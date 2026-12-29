@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { Client } from 'pg';
 import { createConnection } from 'mysql2/promise';
-import { dbStep } from '../lib/database.mjs';
+import { dbStep, mysqlIdentity } from '../lib/database.mjs';
 
 for (const driver of ['postgres', 'mysql']) {
   const urlEnv = 'FLOWCHECK_' + driver.toUpperCase(),
@@ -21,6 +21,7 @@ for (const driver of ['postgres', 'mysql']) {
       assert(['127.0.0.1', 'localhost'].includes(url.hostname));
       assert.equal(url.pathname, '/flowcheck_test');
       const settings = {
+        ...(pg ? {} : mysqlIdentity(env, urlEnv)),
         user: url.username,
         password: decodeURIComponent(url.password),
         host: url.hostname,

@@ -6,11 +6,19 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdtemp, rm, writeFile, readFile, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { dbStep, statement } from '../lib/database.mjs';
+import { dbStep, mysqlIdentity, statement } from '../lib/database.mjs';
 import { origin, resolveVars, validateConfig, urlFor } from '../lib/config.mjs';
 import { httpStep } from '../lib/checks.mjs';
 import { regression } from '../lib/runner.mjs';
 import { sampleProject, freeUrl } from '../scripts/shop.mjs';
+
+test('MySQL pinning is scoped to the selected database and never enables on-demand key retrieval', () => {
+  const key = '-----BEGIN PUBLIC KEY-----\nfixture\n-----END PUBLIC KEY-----';
+  const env = { FLOWCHECK_SHOP_SERVER_PUBLIC_KEY: key };
+  assert.deepEqual(mysqlIdentity(env, 'FLOWCHECK_SHOP'), { serverPublicKey: key });
+  assert.deepEqual(mysqlIdentity(env, 'FLOWCHECK_OTHER'), {});
+  assert.throws(() => mysqlIdentity({ FLOWCHECK_SHOP_SERVER_PUBLIC_KEY: '' }, 'FLOWCHECK_SHOP'));
+});
 
 async function temp(t) {
   const dir = await mkdtemp(join(tmpdir(), 'fc-db-'));

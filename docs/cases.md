@@ -46,6 +46,7 @@
 ```
 
 - SQLite 打开被测项目中的已有文件，启用只读和 query_only。PostgreSQL 和 MySQL 通过环境变量提供包含用户名、库名的连接 URL，只接受常规主机、端口和库名，禁止附加查询参数。可用 `socketEnv` 指向本机 Unix 套接字环境变量，PostgreSQL 填套接字所在目录，MySQL 填套接字文件路径。
+- 如需通过本地 TCP 连接 MySQL，可在连接变量名后追加 `_SERVER_PUBLIC_KEY`，提供通过可信渠道取得的服务端 PEM 公钥正文。例如连接使用 `FLOWCHECK_MYSQL` 时，对应公钥变量是 `FLOWCHECK_MYSQL_SERVER_PUBLIC_KEY`。CI 直接从它启动的临时服务容器读取公钥。远程数据库仍要求 TLS。
 - 推荐使用仅能查询所需测试表的专用账号。外部数据库要求 `--allow-db-host host:port` 精确匹配，开启 TLS 证书验证。本地测试账号和系统凭据不写入仓库。
 - 表名与列名仅允许字母、数字、下划线且不以数字开头，最多 64 字符。`where` 仅支持相等和 NULL 条件，多项以 AND 连接。值绑定到参数，不能填写原始 SQL。`count` 必填，涉及 `row` 或 `save` 时必须指定 1，发现重复行即失败。`count:0` 可验证未落库或删除完成。
 - `waitMs` 可在短时间内重新查询直到符合预期，适合异步落库。只重复读取数据库，不重发业务请求。数据库只读约束仅适用于检查步骤，HTTP 写入和项目自身操作仍然会产生副作用。

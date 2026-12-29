@@ -78,8 +78,13 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - name: Read-only assertions on disposable services
-        run: npm run test:services
+        run: |
+          server_key=$(docker exec "$MYSQL_SERVICE_ID" cat /var/lib/mysql/public_key.pem)
+          test -n "$server_key"
+          export FLOWCHECK_MYSQL_SERVER_PUBLIC_KEY="$server_key"
+          npm run test:services
         env:
+          MYSQL_SERVICE_ID: ${{ job.services.mysql.id }}
           FLOWCHECK_DB_FIXTURES: '1'
           FLOWCHECK_POSTGRES: postgres://flowcheck:disposable@127.0.0.1:5432/flowcheck_test
           FLOWCHECK_MYSQL: mysql://flowcheck:disposable@127.0.0.1:3306/flowcheck_test
