@@ -1,0 +1,95 @@
+name: FlowCheck CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run format:check
+      - run: npm run check
+      - run: google-chrome --version
+      - run: npm run test:browser
+      - run: npm run demo
+      - uses: actions/upload-artifact@v7
+        with:
+          name: flowcheck-reports
+          path: dist/demo/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Build clean source archive
+        run: git archive --format=zip --prefix=flowcheck/ -o flowcheck-source.zip HEAD
+      - uses: actions/upload-artifact@v7
+        with:
+          name: flowcheck-source
+          path: flowcheck-source.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: flowcheck
+          POSTGRES_PASSWORD: disposable
+          POSTGRES_DB: flowcheck_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U flowcheck -d flowcheck_test"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_USER: flowcheck
+          MYSQL_PASSWORD: disposable
+          MYSQL_ROOT_PASSWORD: disposable_root
+          MYSQL_DATABASE: flowcheck_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pdisposable_root"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Read-only assertions on disposable services
+        run: npm run test:services
+        env:
+          FLOWCHECK_DB_FIXTURES: '1'
+          FLOWCHECK_POSTGRES: postgres://flowcheck:disposable@127.0.0.1:5432/flowcheck_test
+          FLOWCHECK_MYSQL: mysql://flowcheck:disposable@127.0.0.1:3306/flowcheck_test
+
+  mac-bridge:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Typecheck only. Do not take control of the desktop.
+        run: swiftc -typecheck native/SkydiveBridge.swift

@@ -1,0 +1,42 @@
+{
+  "$schema": "../../schemas/flowcheck.schema.json",
+  "baseUrl": "http://127.0.0.1:4189",
+  "service": { "argv": ["node","api/server.mjs"], "ready": "/ready" },
+  "databases": { "shop": { "driver": "sqlite", "file": "shop.sqlite" } },
+  "cases": [
+    {
+      "id": "pricing", "name": "满减门槛和非法数量单元测试", "covers": ["api/pricing*.mjs"],
+      "steps": [{ "type": "test", "argv": ["node","--test","api/pricing.test.mjs"] }]
+    },
+    {
+      "id": "checkout", "name": "创建订单，核对实付金额和唯一落库记录", "replayable": true,
+      "steps": [
+        { "type": "db", "database": "shop", "table": "orders", "where": {"request_key":"{{runId}}"}, "expect": {"count":0} },
+        { "type": "http", "method": "POST", "path": "/api/orders", "json": {"quantity":2,"key":"{{runId}}"},
+          "expect": {"status":201,"fields":{"id":{"op":"gte","value":1},"amount":80}}, "save":{"orderId":"id","returned":"amount"} },
+        { "type": "db", "database": "shop", "table": "orders", "where":{"id":"{{orderId}}","request_key":"{{runId}}"},
+          "expect": {"count":1,"row":{"quantity":2,"amount":80}}, "save":{"stored":"amount"} },
+        { "type":"http", "method":"GET", "path":"/api/orders/{{orderId}}", "expect":{"status":200,"fields":{"amount":"{{stored}}","id":"{{orderId}}"}} }
+      ]
+    },
+    {
+      "id":"reject", "name":"数量为零时返回 422 且不能写库", "replayable":true,
+      "steps":[
+        {"type":"http","method":"POST","path":"/api/orders","json":{"quantity":0,"key":"{{runId}}"},"expect":{"status":422,"fields":{"error":"quantity"}}},
+        {"type":"db","database":"shop","table":"orders","where":{"request_key":"{{runId}}"},"expect":{"count":0}}
+      ]
+    },
+    {
+      "id":"control","name":"未满额的商品保持原价","replayable":true,"always":true,
+      "steps":[{"type":"http","method":"POST","path":"/api/quote","json":{"quantity":1},"expect":{"status":200,"fields":{"amount":50}}}]
+    },
+    {
+      "id":"cart", "name":"购物车显示与报价接口一致", "replayable":true, "covers":["web/**"],
+      "steps":[{"type":"web","path":"/","action":"点击一次重新计价，等待金额更新","click":["#quote"],"waitMs":1200,
+        "ui":[{"selector":"#amount","check":"text","expected":"¥80"}],
+        "api":[{"method":"POST","path":"/api/quote","count":1,"status":200,
+          "fields":[{"source":"request","key":"quantity","op":"equals","value":2},{"source":"response","key":"amount","op":"equals","value":80}]}]
+      }]
+    }
+  ]
+}

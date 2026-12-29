@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS orders (
+  id INTEGER PRIMARY KEY,
+  request_key TEXT NOT NULL UNIQUE,
+  quantity INTEGER NOT NULL,
+  amount INTEGER NOT NULL
+);
