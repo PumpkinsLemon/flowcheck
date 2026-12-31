@@ -1,5 +1,46 @@
 # 业务用例与边界
 
+[回到首页](../README.zh-CN.md) · [English CLI guide](guide.md) · [在线演示](https://pumpkinslemon.github.io/flowcheck/zh/)
+
+## 第一条用例
+
+在被测项目的 Git 根目录创建 `flowcheck.json`。下面的独立例子假设已有服务在 3000 端口提供 `GET /api/quote`。按实际业务修改路径和预期金额。内置商店使用 POST，有[单独的测试清单](../examples/shop/flowcheck.json)。
+
+```json
+{
+  "baseUrl": "http://127.0.0.1:3000",
+  "cases": [
+    {
+      "id": "amount",
+      "name": "两件商品享受满减",
+      "covers": ["api/pricing/**", "src/pages/Cart.vue"],
+      "steps": [
+        {
+          "type": "http",
+          "method": "GET",
+          "path": "/api/quote",
+          "query": {"quantity": 2},
+          "expect": {"status": 200, "fields": {"amount": 80}}
+        }
+      ]
+    }
+  ]
+}
+```
+
+| 目标 | 命令 |
+| --- | --- |
+| 与分支或提交对比 | `flowcheck impact --base main --json` |
+| 预览指定文件影响 | `flowcheck plan --files api/pricing.py,web/cart.ts` |
+| 检查选择原因 | `flowcheck plan` |
+| 跑受影响的用例 | `flowcheck test` |
+| 单独运行指定用例 | `flowcheck test --case amount` |
+| 跑整页和关联接口 | `flowcheck test --page /orders --ui headless` |
+| 跑全部登记用例 | `flowcheck test --all --ui headless --project-tests --writes` |
+| 原计划复测 | `flowcheck retest --run <运行编号>` 并沿用首次执行参数 |
+
+默认包含已暂存、未暂存和未跟踪的文件，工作区干净时分析最近一次提交。最多扫描 4,000 个文件，总计约 30 MB，每个文件 500 KB，最多比对 120 份旧文件。扫描受限时请看计划中的提示。运行结果可通过 `--json` 读取。退出码 0 表示通过，1 表示断言失败，2 表示配置错误或执行不完整且没有断言失败。
+
 每条用例包含唯一的 `id`、显示名称 `name` 和有序的 `steps`。步骤共享本用例内的变量，不跨用例共享响应。`{{runId}}` 每次执行每条用例都会生成新的随机标识，适合作为测试数据的关联键。
 
 ## 独立接口与落库结果

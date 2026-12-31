@@ -15,10 +15,12 @@
     "test:browser": "node --test test/browser.mjs",
     "test:services": "node --test test/external-db.mjs",
     "demo": "node scripts/demo.mjs",
+    "demo:api": "node scripts/demo.mjs --api-only",
+    "demo:pages": "node scripts/demo.mjs --pages",
     "schema": "node scripts/schema.mjs",
     "check": "node scripts/schema.mjs --check && node --test test/*.test.mjs",
-    "format": "prettier --write bin lib scripts test examples/shop/api examples/shop/web/cart.js",
-    "format:check": "prettier --check bin lib scripts test examples/shop/api examples/shop/web/cart.js"
+    "format": "prettier --write bin lib scripts test showcase examples/shop/api examples/shop/web/cart.js",
+    "format:check": "prettier --check bin lib scripts test showcase examples/shop/api examples/shop/web/cart.js"
   },
   "dependencies": {
     "ajv": "8.21.0",

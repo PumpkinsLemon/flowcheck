@@ -5,12 +5,19 @@ import { join, basename } from 'node:path';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
 
-export async function sampleProject(directory = tmpdir()) {
+export async function sampleProject(directory = tmpdir(), { apiOnly = false } = {}) {
   const root = await mkdtemp(join(directory, 'flowcheck-shop-'));
   await cp(new URL('../examples/shop/', import.meta.url), root, {
     recursive: true,
     filter: (file) => !['.flowcheck', 'node_modules'].includes(basename(file)) && !file.includes('.sqlite'),
   });
+  // Leave impact analysis on for both modes. Only the disposable fixture differs.
+  if (apiOnly) {
+    const file = join(root, 'flowcheck.json');
+    const config = JSON.parse(await readFile(file, 'utf8'));
+    config.cases = config.cases.filter((c) => !c.steps.some((s) => s.type === 'web'));
+    await writeFile(file, JSON.stringify(config, null, 2));
+  }
   const git = (...args) =>
     execFileSync(
       'git',
