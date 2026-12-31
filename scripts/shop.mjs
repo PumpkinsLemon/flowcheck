@@ -1,16 +1,26 @@
-import { mkdtemp, cp, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, copyFile, readFile, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join, basename } from 'node:path';
+import { join, dirname } from 'node:path';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
 
 export async function sampleProject(directory = tmpdir(), { apiOnly = false } = {}) {
   const root = await mkdtemp(join(directory, 'flowcheck-shop-'));
-  await cp(new URL('../examples/shop/', import.meta.url), root, {
-    recursive: true,
-    filter: (file) => !['.flowcheck', 'node_modules'].includes(basename(file)) && !file.includes('.sqlite'),
-  });
+  // Keep local databases, .env files and reports out of the demo repository.
+  for (const file of [
+    'flowcheck.json',
+    'api/pricing.mjs',
+    'api/pricing.test.mjs',
+    'api/server.mjs',
+    'db/schema.sql',
+    'web/index.html',
+    'web/cart.js',
+  ]) {
+    const target = join(root, file);
+    await mkdir(dirname(target), { recursive: true });
+    await copyFile(new URL('../examples/shop/' + file, import.meta.url), target);
+  }
   // Leave impact analysis on for both modes. Only the disposable fixture differs.
   if (apiOnly) {
     const file = join(root, 'flowcheck.json');

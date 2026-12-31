@@ -2,6 +2,18 @@
 
 [Project overview](../README.md) · [简体中文用例指南](cases.md) · [Interactive example](https://pumpkinslemon.github.io/flowcheck/)
 
+## Test with Skydive and repair with Codex
+
+On macOS, follow the [setup instructions](../README.md) and run `npm run demo:skydive -- --check`. This checks prerequisites only. To use the visible desktop and account quota, close private windows and run `npm run demo:skydive` in a terminal. Type `RUN` to start. Stop active desktop actions in the Skydive client if you need to cancel.
+
+The demo introduces a pricing error in a separate Git checkout under `dist/skydive/`. On a confirmed failure it invokes Codex CLI once, restarts the sample service and repeats the original cases with Skydive. Compare `.flowcheck/pricing.before.mjs` with `api/pricing.mjs` in that copy and inspect the report. There is no scripted fix or headless fallback in this mode. The separate [CI replay](https://pumpkinslemon.github.io/flowcheck/#replay) uses a scripted restoration.
+
+For your own trusted project, start with `flowcheck plan` and `flowcheck test --ui skydive --fix`. When the selected cases need to start a local server, run project test commands and make writes against disposable data, explicitly enable those capabilities.
+
+```sh
+flowcheck test --ui skydive --fix --start --project-tests --writes
+```
+
 ## Start with one assertion
 
 Run `npm ci --ignore-scripts` in the FlowCheck checkout. Use `node /path/to/flowcheck/bin/flowcheck.mjs` in place of `flowcheck` below, or run `npm link` in the checkout first. Run the commands below at the root of the application you want to test.

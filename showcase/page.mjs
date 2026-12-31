@@ -116,7 +116,14 @@ export function render(sample, css, zh = false, publicSite = false) {
   const label = t('Before fix', '故障版'),
     fixed = t('After fix', '修复版');
   const homePath = zh ? '../' : './';
-  const title = t('HTTP 201, but the total is ¥20 too high', '接口返回 201，订单却多算了 20 元');
+  const title = t(
+    'Skydive tests the UI. Codex fixes the code. FlowCheck retests.',
+    'Skydive 自动测试，Codex 修复代码，FlowCheck 按原用例复测',
+  );
+  const pitch = t(
+    'Let Skydive use your app on macOS. When a check fails, Codex can attempt a fix and FlowCheck runs the same tests again.',
+    '让 Skydive 在 Mac 上操作页面。断言失败后，Codex 根据证据尝试修复代码，FlowCheck 用原来的用例再测一遍。',
+  );
   const description = web
     ? t(
         'FlowCheck traced the pricing change to the order and quote APIs, the orders table and the cart.',
@@ -128,14 +135,49 @@ export function render(sample, css, zh = false, publicSite = false) {
       );
   const lang = t('en', 'zh-CN');
   const link = t('./zh/index.html', '../index.html');
-  const header = `<header class="wrap"><a class="brand" href="#top">${mark}FlowCheck</a>
-    <nav><a href="#cases">${t('Evidence', '查看证据')}</a><a href="#run">${t('Run locally', '本地运行')}</a>
+  const header = `<header><a class="brand" href="#top">${mark}FlowCheck</a>
+    <nav><a href="#live">${t('Try on macOS', 'Mac 实机试跑')}</a><a href="#replay">${t('Sample replay', '样例回放')}</a>
     <a class="lang" hreflang="${t('zh-CN', 'en')}" href="${link}">${t('简体中文', 'English')}</a>
     <a class="gh" href="${repo}">GitHub ${arrow}</a></nav></header>`;
+  const flow = `<div class="mast"><div class="wrap">${header}
+    <div class="loop">
+      <div class="intro">
+        <h1><span>Skydive ${t('tests.', '自动测。')}</span><span>Codex ${t('fixes.', '自动修。')}</span><span>${t('FlowCheck retests.', '原用例自动复测。')}</span></h1>
+        <p>${t('Skydive drives the browser. If a check fails, FlowCheck sends the evidence to Codex for one repair attempt, then reruns the same tests.', 'Skydive 像用户一样操作页面。断言失败时，FlowCheck 把页面、接口和数据库证据交给 Codex 尝试修复一次，再用相同的检查验证结果。')}</p>
+        <div class="actions"><a class="gh" href="#live">${t('Try on macOS', '在 Mac 上实机试跑')} ${down}</a><a href="#replay">${t('Explore sample results', '查看样例回放')} ${down}</a></div>
+      </div>
+      <div class="flow-map">
+        <div class="cap">${t('Example workflow', '工作流程示意')}<span>macOS</span></div>
+        <ol>
+          <li><i>${svg('M4 3l16 9-7 1 4 6-3 2-4-6-4 5z')}</i><div><strong>Skydive</strong><span>${t('Click “Recalculate”', '点击「重新计价」')}</span>
+            <code>#amount <b>¥100</b> <small>${t('expected ¥80', '预期 ¥80')}</small></code></div></li>
+          <li><i>${svg('M8 5l-6 7 6 7M16 5l6 7-6 7M14 4l-4 16')}</i><div><strong>Codex</strong><span>${t('Patch the pricing rule', '修复计价逻辑')}</span>
+            <code><b>&gt; 100</b> → <em>&gt;= 100</em></code></div></li>
+          <li><i>${svg('M20 9a8 8 0 1 0 0 6m0-11v5h-5M9 12l2 2 4-4')}</i><div><strong>FlowCheck</strong><span>${t('Repeat the same checks', '按原用例再次验证')}</span>
+            <code>${t('UI · API · Database', '页面 · 接口 · 数据库')} <em>¥80</em></code></div></li>
+        </ol>
+      </div>
+    </div>
+    </div></div>`;
+  const live = `<section class="wrap live" id="live">
+      <div><div class="eyebrow"><i></i>${t('Live demo · macOS', '实机试跑 · macOS')}</div>
+        <h2>${t('Watch the second run.', '让 Skydive 再点一次。')}</h2>
+        <p>${t('The live demo starts a separate copy of the shop with a pricing bug. Skydive clicks the cart. On a confirmed failure Codex CLI gets one attempt, then FlowCheck restarts the shop and runs the original cases with Skydive again.', '命令会创建一份带有计价错误的独立示例商店。Skydive 先点击购物车，FlowCheck 核对金额。确认失败后，Codex CLI 尝试改代码，FlowCheck 重启商店，让 Skydive 按原用例再操作一遍。')}</p>
+        <p>${t('Requires Node.js 24+, Git, Chrome, Swift, a configured Skydive desktop app and a signed-in Codex CLI. Type RUN to allow desktop control, code edits in the sample and account usage.', '需要 Node.js 24+、Git、Chrome、Swift、已配置的 Skydive 和已登录的 Codex CLI。输入 RUN 后才会占用桌面、在示例副本中改代码并消耗额度。')}</p>
+      </div>
+      <div><pre><code>git clone --depth 1 https://github.com/PumpkinsLemon/flowcheck.git
+cd flowcheck
+npm ci --ignore-scripts
+npm run demo:skydive -- --check
+npm run demo:skydive${zh ? ' -- --lang zh' : ''}</code></pre>
+      <p>${t('A blocked step stops automatic repair. Review the reports in', '有步骤受阻时不会自动修复。两轮结果保存在')} <code>dist/skydive/</code></p>
+      <a class="setup" href="${repo}/blob/main/docs/${zh ? 'codex.md' : 'guide.md'}">${t('Run it in your own project', '接入自己的项目')} ${arrow}</a>
+      </div>
+    </section>`;
   const data = `<div class="grid" aria-hidden="true"></div>
       <div class="story">
         <div class="endpoint"><span>POST</span> /api/orders <b>${tick} ${a.status} Created</b></div>
-        <h1>${t('Order created.', '下单成功，')}<br>${swap(t('¥20 too high.', '却多算了 20 元。'), t('Total correct.', '金额也对了。'))}</h1>
+        <h2>${t('Order created.', '下单成功，')}<br>${swap(t('¥20 too high.', '却多算了 20 元。'), t('Total correct.', '金额也对了。'))}</h2>
         <p>${swap(web ? t('A missing equals sign drops a ¥20 discount. FlowCheck traces it from a code change to the API, database and cart.', '少了一个等号，满 100 减 20 没生效。FlowCheck 追踪到接口、数据库和购物车。') : t('A missing equals sign drops a ¥20 discount. Check the HTTP response and the saved order against the same rule.', '少了一个等号，满 100 减 20 没生效。用同一条规则核对订单接口和实际入库金额。'), t('Restoring ≥ applies the discount at exactly ¥100. The order and the stored amount now agree with the ¥80 rule.', '补回等号，恰好满 100 元也能减 20 元。接口和数据库中的订单金额都符合 80 元的预期。'))}</p>
         <fieldset><legend class="sr">${t('Select a recorded run', '选择记录的轮次')}</legend>
         ${[a, b].map((r, i) => `<label><input type="radio" name="run" value="${i}" ${!i ? 'checked' : ''}><span>${i ? fixed : label}<code>subtotal ${i ? '&gt;=' : '&gt;'} 100</code></span></label>`).join('')}
@@ -157,7 +199,7 @@ export function render(sample, css, zh = false, publicSite = false) {
 <html lang="${lang}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="${description}"><title>FlowCheck · ${title}</title>
+<meta name="description" content="${pitch}"><title>FlowCheck · ${title}</title>
 <meta name="color-scheme" content="light"><meta name="theme-color" content="#102c30">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(mark.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}">
@@ -165,27 +207,31 @@ ${
   publicSite
     ? `<link rel="canonical" href="${home}${zh ? 'zh/' : ''}"><link rel="alternate" hreflang="en" href="${home}"><link rel="alternate" hreflang="zh-CN" href="${home}zh/">
 <meta property="og:title" content="FlowCheck · ${title}"><meta property="og:type" content="website">
-<meta property="og:description" content="${description}"><meta property="og:image" content="${home}flowcheck-${t('en', 'zh')}.png">
+<meta property="og:description" content="${pitch}"><meta property="og:image" content="${home}flowcheck-${t('en', 'zh')}.png">
 <meta property="og:url" content="${home}${zh ? 'zh/' : ''}"><meta name="twitter:card" content="summary_large_image">`
     : ''
 }
 <style>${css}</style>
 </head>
 <body id="top">
-<div class="top">${header}<main class="wrap"><div class="hero">${data}</div>
+${flow}<main>
+${live}
+<div class="top" id="replay"><div class="wrap">
+<div class="replay-note"><strong>${t('Recorded example', '示例回放')}</strong><span>${web ? t('Headless Chrome · Scripted fix · No Skydive or Codex run', '无头 Chrome 实测，脚本恢复正确代码。此回放未调用 Skydive 或 Codex。') : t('Backend tests · Scripted fix · No browser or AI', '后端实测，脚本恢复正确代码。未使用浏览器或 AI。')}</span></div>
+<div class="hero">${data}</div>
 <div class="trail"><span>${t('Changed file', '变更文件')}</span><code>${sample.file}</code><i></i>
 <span>${t('Passing tests', '通过用例')}</span><strong>${swap(count(a), count(b))} / ${total}</strong>
-<a href="#cases">${t('Inspect results', '查看结果')} ${down}</a></div></main></div>
+<a href="#cases">${t('Inspect results', '查看结果')} ${down}</a></div></div></div>
 ${checkout}
 <section id="run" class="wrap run"><div class="eyebrow"><i></i>${t('Reproduce it', '本地复现')}</div>
-<h2>${t('Try the shop on your machine.', '在本机跑一次示例商店。')}</h2>
+<h2>${t('Reproduce the recorded example.', '在本机复现回放结果。')}</h2>
 <p>${t('Use Node.js 24+, npm and Git. The full demo also needs Chrome or Chromium.', '需要 Node.js 24 及以上版本、npm 和 Git。完整演示还需要 Chrome 或 Chromium。')}</p>
 <pre><code>git clone --depth 1 https://github.com/PumpkinsLemon/flowcheck.git
 cd flowcheck
 npm ci --ignore-scripts
 npm run ${web ? 'demo' : 'demo:api'}${zh ? ' -- --lang zh' : ''}</code></pre>
 <p>${t('Run ', '运行 ')}<code>npm run demo:api</code> ${t('for four cases without Chrome. The demo restores the original rule in a temporary Git repository. It never invokes Codex or Skydive.', '可以跳过浏览器，只测后端的 4 条用例。演示会在临时 Git 仓库中恢复正确规则，不调用 Codex 或 Skydive。')}</p></section>
-<footer class="wrap"><b>FlowCheck</b><a href="${repo}">${t('View source on GitHub', '在 GitHub 查看源码')} ${arrow}</a><a href="#top">${t('Back to top', '回到顶部')} ↑</a></footer>
+</main><footer class="wrap"><b>FlowCheck</b><a href="${repo}">${t('View source on GitHub', '在 GitHub 查看源码')} ${arrow}</a><a href="#top">${t('Back to top', '回到顶部')} ↑</a></footer>
 </body></html>`;
 }
 

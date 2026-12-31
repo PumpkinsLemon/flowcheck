@@ -49,10 +49,16 @@ try {
         width:document.documentElement.scrollWidth,
         cases:document.querySelectorAll('details').length,
         top:document.querySelector('.top').offsetHeight,
+        headline:document.querySelector('h1').innerText,
+        hasLive:document.querySelector('#live').innerText.includes('npm run demo:skydive'),
+        replay:document.querySelector('.replay-note').innerText,
         link:document.querySelector('.lang').href
       })`);
       assert.equal(stats.lang.slice(0, 2), lang);
       assert.equal(stats.cases, cases.length);
+      assert.match(stats.headline, /Skydive[\s\S]*Codex/);
+      assert(stats.hasLive);
+      if (cases.length === 5) assert.match(stats.replay, /Chrome/);
       assert.equal(stats.width, width, 'Horizontal overflow on ' + lang + ' ' + width);
       assert.equal(stats.link, pathToFileURL(join(site, lang === 'zh' ? '' : 'zh', 'index.html')).href);
       for (const [i, round] of rounds.entries()) {
@@ -89,16 +95,13 @@ try {
       assert.equal(cases.length, 5);
       await resize(1280, 640);
       const bottom = await browser.evaluate(`(()=>{
-        document.querySelector('input[value="0"]').click();
         const style=document.createElement('style');
-        style.textContent='body{overflow:hidden}html{overflow:hidden}.top{height:640px}header{height:104px}header nav{font:18px var(--mono)}.brand{font-size:31px}.brand svg{width:40px;height:40px}.hero{height:480px;padding:0;gap:10px}.trail{display:none}.story p{max-width:534px;font-size:21px}.sample{font:600 19px/1.5 var(--mono);margin-top:35px;color:#c6fa68}.receipt{transform:rotate(5deg) scale(1.14)}';
+        style.textContent='body,html{overflow:hidden}.mast{height:640px}.loop{height:492px;padding:0}.brand{font-size:30px}header{height:110px}header nav{font:18px var(--mono)}.actions{font:600 19px var(--mono);color:var(--accent)}.intro p{font-size:20px}';
         document.head.append(style);
         document.querySelector('nav').textContent='github.com/PumpkinsLemon/flowcheck';
-        const text=document.createElement('div');text.className='sample';
-        text.innerText='${lang === 'zh' ? '修复前后 · 通过用例' : 'Tests passed'}   ${rounds.map((r) => Object.values(r.passed).filter(Boolean).length + ' / ' + cases.length).join('   →   ')}';
-        document.querySelector('fieldset').replaceWith(text);
+        document.querySelector('.actions').textContent='flowcheck test --ui skydive --fix';
         window.scrollTo(0,0);
-        return Math.max(text.getBoundingClientRect().bottom,document.querySelector('.receipt').getBoundingClientRect().bottom)
+        return Math.max(...[...document.querySelectorAll('.intro,.flow-map')].map(el=>el.getBoundingClientRect().bottom));
       })()`);
       assert(bottom < 634, 'Poster content exceeds canvas');
       await snap('flowcheck-' + lang);

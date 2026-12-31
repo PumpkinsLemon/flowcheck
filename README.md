@@ -1,12 +1,36 @@
 # FlowCheck
 
-**Turn a Git diff into a regression plan. Check what the UI shows, the API returns and the database stores.**
+**Skydive tests your UI. Codex fixes the code. FlowCheck reruns the same tests.**
 
-[**Try the interactive demo ↗**](https://pumpkinslemon.github.io/flowcheck/) · [简体中文](README.zh-CN.md) · [Example tests](examples/shop/flowcheck.json) · [CLI guide](docs/guide.md) · [CI](https://github.com/PumpkinsLemon/flowcheck/actions/workflows/ci.yml)
+[**Try the Mac workflow ↗**](https://pumpkinslemon.github.io/flowcheck/#live) · [See a sample report](https://pumpkinslemon.github.io/flowcheck/#replay) · [简体中文](README.zh-CN.md) · [CLI guide](docs/guide.md) · [CI](https://github.com/PumpkinsLemon/flowcheck/actions/workflows/ci.yml)
 
-[![FlowCheck demo. The orders API returns 201 but a missing equals sign makes a ¥100 cart cost ¥20 too much. Two of five cases pass before the fix and all five pass after.](docs/assets/flowcheck-en.png)](https://pumpkinslemon.github.io/flowcheck/)
+[![Workflow example. Skydive clicks Recalculate, Codex patches the pricing condition and FlowCheck checks the cart, API and saved order again.](docs/assets/flowcheck-en.png)](https://pumpkinslemon.github.io/flowcheck/)
 
-## What a status check misses
+## From a failed click to a verified fix
+
+1. **Skydive operates the app.** FlowCheck uses the Git diff to select configured cases. Skydive performs the page actions in Chrome while FlowCheck checks the UI and network traffic. The same plan can also run unit tests, call APIs directly and check database rows.
+2. **Codex gets the failure evidence.** With `--fix`, a confirmed failure triggers one Codex CLI repair attempt in your checkout. Blocked or unexecuted steps stop automatic repair.
+3. **FlowCheck tests the patch.** It restarts the managed service, asks Skydive to repeat the original page actions and compares both rounds against the same assertions. A failed retest stays visible.
+
+## Try Skydive + Codex on macOS
+
+Requires Node.js 24+, npm, Git, Chrome, Swift, [Skydive](https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows) set up for typed instructions and a signed-in [Codex CLI](https://developers.openai.com/codex/cli/). The [live demo](scripts/skydive.mjs) creates a separate copy of the sample shop with a pricing bug.
+
+```sh
+git clone --depth 1 https://github.com/PumpkinsLemon/flowcheck.git
+cd flowcheck
+npm ci --ignore-scripts
+npm run demo:skydive -- --check
+npm run demo:skydive
+```
+
+`--check` only inspects prerequisites. Type `RUN` in the live demo to authorize desktop control, account usage and code edits in the sample. Close private windows and keep the mouse and keyboard free. The shop copy and run reports remain under `dist/skydive/` for review.
+
+For your own configured project, use `flowcheck test --ui skydive --fix`. See the [execution flags and replay rules](docs/guide.md#repair-and-retest) before enabling service startup, project commands or writes.
+
+## Inspect a regression without using your desktop
+
+The [interactive replay](https://pumpkinslemon.github.io/flowcheck/#replay) uses recorded CI results from headless Chrome and a scripted restoration of the original rule. It shows what the assertions catch. It does not record a live Skydive or Codex session.
 
 Change `subtotal >= 100` to `subtotal > 100`. The shop still creates the order. Even reading it back from the API and comparing it with the database passes. Both have the same wrong number.
 
@@ -19,24 +43,9 @@ Change `subtotal >= 100` to `subtotal > 100`. The shop still creates the order. 
 
 [Compare the recorded runs](https://pumpkinslemon.github.io/flowcheck/#cases) or inspect the [pricing function](examples/shop/api/pricing.mjs). FlowCheck selects cases from your test plan. You define the business rules it should enforce.
 
-## Reproduce it locally
+### Reproduce the CI replay
 
-You need Node.js 24+, Git and npm. The first command sequence runs the unit, HTTP and SQLite tests without Chrome, Docker or an AI account.
-
-```sh
-git clone --depth 1 https://github.com/PumpkinsLemon/flowcheck.git
-cd flowcheck
-npm ci --ignore-scripts
-npm run demo:api
-```
-
-**Expect a failing first round.** The demo introduces the bug in a temporary copy of the shop, then restores the original rule. The backend run goes from **2/4 to 4/4**. To add the cart and the network request triggered by a real click, run the full example with Chrome or Chromium installed.
-
-```sh
-npm run demo
-```
-
-The full run goes from **2/5 to 5/5**. Open the printed `index.html` to switch between rounds in English or Chinese. The CLI also saves the detailed reports and failure evidence under `dist/demo/<run-id>/`. Neither demo calls Codex or controls your desktop.
+After cloning and installing as above, run `npm run demo:api` for four backend cases without Chrome. Run `npm run demo` for all five cases, including headless Chrome. The backend run goes from **2/4 to 4/4** and the full run from **2/5 to 5/5**. Open the printed `index.html` to compare the rounds. Both commands run without AI credentials.
 
 ## Try your own change
 
